@@ -27,21 +27,25 @@ jobs:
           fetch-depth: 0
 
       - name: Decode base64 binary assets (if any)
-        id: decode
         run: |
           CHANGED=0
           shopt -s nullglob
-          for f in tracks/*.mp3.b64 docs/*.docx.b64; do
+          for f in docs/*.docx.b64; do
             out="${f%.b64}"
             base64 -d "$f" > "$out"
             rm -f "$f"
             CHANGED=1
           done
+          for base in $(ls tracks/*.mp3.b64.part* 2>/dev/null | sed 's/\.b64\.part.*//' | sort -u); do
+            cat "${base}.b64.part"* | base64 -d > "${base}"
+            rm -f "${base}.b64.part"*
+            CHANGED=1
+          done
           if [ "$CHANGED" = "1" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add tracks/ docs/
-            git commit -m "Decode binary audio tracks and RAO form"
+            git add -A tracks/ docs/
+            git commit -m "Decode binary audio tracks and RAO form [skip ci]"
             git push
           fi
 
@@ -55,6 +59,7 @@ jobs:
           mkdir -p _site
           cp index.html styles.css app.js tracks-data.js .nojekyll _site/
           cp -r tracks docs _site/ 2>/dev/null || true
+          ls -lh _site/tracks _site/docs
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
